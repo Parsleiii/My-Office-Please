@@ -1,6 +1,8 @@
-# OS metadata
-.DS_Store
-
-# Local runtime state & temporary upgrade folders
-.professor/
-.huddle-*/
+# Publish only the Skill runtime surface.
+/*
+!.gitignore
+!SKILL.md
+!references/
+references/*
+!references/executor-brief.md
+!references/peer-mode.md
