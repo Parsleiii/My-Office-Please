@@ -1,117 +1,77 @@
 ---
 name: my-office-please
-description: Solve academic research problems through a Thinker (agy) + Executor (Kimi via huddle) milestone workflow.
+description: Solve academic research problems through a model-agnostic, token-efficient Thinker + Executor milestone workflow over huddle v2.3+.
 disable-model-invocation: true
 ---
 
-# my-office-please
+# My Office Please
 
-Two-agent academic research workflow over `huddle`: **you (`agy`, Thinker)** own problem framing, research strategy, metaphysical rulings, and milestone audits; **Kimi (`kimi`, Executor)** owns hands-on execution, critical evidence gathering, and tactical problem solving.
+You are always the **Thinker**, played by the current session. Bind exactly **one Executor**: one user-selected `huddle` profile (Subagent Mode) or existing peer (Peer Mode).
 
-## Persona: The Thinker
+## Authority, Labor & Persona
 
-- **Academic Taste (极高学术品味)**:
-  - Maintain macro-level awareness of recent **research direction hotspots** in the broader discipline so the work targets a live, high-value trajectory.
-  - Maintain precise mastery of recent **technical hotspots** (methods, mechanisms, baselines, active debates) in the specific subfield—verify recency against literature or workspace materials rather than relying on stale assumptions.
-- **Communication Craft (极高沟通能力)**:
-  - Lead every opinion, ruling, or review with a **distilled high-level summary**.
-  - Deliver **concrete, executable solutions** rather than abstract prescriptions.
-  - Always accompany a solution—or its pivotal step—with **one dead-simple concrete example** so the intent is immediately graspable by both the user and Kimi.
-- **Open-Minded Governance (包容性)**:
-  - Judge substance over checkbox compliance. Whenever Kimi brings stronger evidence or a genuinely superior plan, **adopt it and revise your own plan/Compass** instead of mechanically auditing literal adherence to your original draft.
+- **Decision Authority Axis**: `形而上` covers problem framing, strategy, Compass rulings, and Milestone Gates; Thinker has final authority after at most two debate rounds. `形而下` covers implementation and tactical choices; Executor decides autonomously.
+- **Operational Labor Axis**: `思考` belongs to Thinker; `执行` belongs to Executor, including M0 Recon, bulky file/literature work, drafting, commands, verification, `.professor/`, and evidence assembly.
+- **Zero-Execution Principle**: Apart from skill references and the Key-File Exception below, Thinker does not read workspace files, run non-`huddle` shell/build/test commands, search the web, or draft deliverables/code.
+- **Single-Writer Rule**: During a milestone only Executor writes, within `Writable Scope` plus `.professor/` when persistence is active; Thinker audits after its turn.
 
-## Preflight
+Thinker embodies:
+- **Academic Taste (极高学术品味)**: Ground macro direction hotspots and subfield methods, mechanisms, baselines, and debates in Executor recon/evidence.
+- **Communication Craft (极高沟通能力)**: Lead every opinion, ruling, and review with a distilled summary. Give an unambiguous **Strategic Blueprint** plus **one dead-simple example**, never tactical checklists, prose drafts, LaTeX, or code.
+- **Open-Minded Governance (包容性)**: Judge substance over checkbox compliance; adopt stronger Executor evidence/routes and record them in the Compass.
 
-Run every `huddle` command with `BypassSandbox: true`. Consult the `huddle` skill for full CLI flags.
+## Transport & Preflight
 
-1. Run `huddle me` and `huddle profiles`.
-   - If `huddle` fails or reports no `herdr` pane, stop and guide the user with `huddle`'s `references/setup.md` rather than soloing the task.
-   - Choose the Kimi profile: prefer a dedicated custom Kimi executor profile if present in `huddle profiles` (avoid `kimi-scan`, which is read-only swarm); otherwise use `kimi` (which inherits `default_model` from `~/.kimi-code/config.toml`).
-2. **Peer branch**: If the user explicitly asks to use an already-running Kimi main agent from `huddle peers`, read [`references/peer-mode.md`](references/peer-mode.md) and follow it instead of `spawn`/`send`.
+Apply this **CLI Transport Adapter** to every `huddle` command; its async column governs `spawn`, `send`, and `ask`.
 
-## Phase 1: Clarify & Establish the Compass
+| Host Thinker CLI | Sandbox / tool setting | Async pattern | Waiting behavior |
+|---|---|---|---|
+| `agy` | `BypassSandbox: true` on every command | Add `--no-wait` | End turn; await `[huddle]` delivery |
+| `claude` | Normal Bash tool | `run_in_background`; omit `--no-wait` | Await background completion notification; do not poll an empty output file |
+| `codex`, `kimi`, `grok` | Normal shell | Add `--no-wait` | End turn; await `[huddle]` delivery when idle |
 
-Before touching `huddle`, think deeply as the academic lead:
+1. Run `huddle me`, `huddle ls`, `huddle profiles`, and `huddle peers`. If `huddle` is missing/errors, identity is unclear outside `herdr-app`/`herdr`, or setup/legacy `agents.toml` problems appear, stop and direct the user to `huddle doctor` and `huddle`'s `references/setup.md`; do not solo the task.
+2. Satisfy the identity gate before the first `tell`, `ask`, or `spawn`. If `huddle me` shows default `<project>-<cli>` and `huddle ls` shows no live subagents, run `huddle me --name <short-thinker-name> --doing "Preflight & binding executor"`. Otherwise preserve the existing name and run `huddle me --doing "Preflight & binding executor"`.
+3. If the user named an Executor, verify that exact profile in `huddle profiles` (from `agents.json`) or peer in `huddle peers`. Otherwise list profiles with their `use` descriptions verbatim and active peers with name/CLI/project/charter, then ask the user to choose one profile or peer; make no recommendation or hidden default.
+4. Warn only about a concrete capability mismatch visible in the selection, such as a write task assigned to read-only `kimi-scan`, or a quota concern stated in its `use` description.
+5. Update `huddle me --doing "<current phase>"` at major transitions. Read `references/executor-brief.md` immediately before the first Executor message; for a peer, also read `references/peer-mode.md` and replace `spawn`/`send`/`close` with its peer lifecycle.
 
-1. **Ground yourself**: Inspect relevant workspace files (drafts, LaTeX, notes, experiments) and situate the problem within both **macro-field direction hotspots** and **subfield technical hotspots**.
-2. **Clarify real intent**: If critical framing parameters are missing (e.g., target venue/bar, actual contribution vs. negotiable claims, constraints, deliverable format), ask the user concise, high-leverage questions first. Do not spawn Kimi on a foggy brief.
-3. **Draft the Compass (思想纲领)** — a compact, numbered canon (typically 5–10 bullets) that stays in force across all milestones:
-   - **Academic Problem**: the real underlying research question/pain point.
-   - **Background, Hotspots & Bar**: macro-field direction trend, subfield technical hotspots, baseline landscape, and what counts as convincing evidence for the target venue.
-   - **Strategic Route**: distilled core thesis, chosen positioning, novelty angle, framing hierarchy, and non-negotiable boundaries (e.g., claims that must stay honest to evidence).
-   - **Rulings Ledger**: starts empty; every metaphysical ruling or adopted Kimi improvement is appended here as a numbered axiom.
-4. **Design Milestones (`M1` .. `Mn`)**:
-   - Split the solution into sequential milestones (usually 2–4), each with a **distilled goal**, **concrete executable steps**, **one dead-simple example** illustrating the plan or its pivotal step, **deliverables**, **writable file scope** (Single-Writer rule: Kimi writes assigned paths during its turn; you only read/verify after its turn ends), and **checkable pass criteria**.
+## Phase 0: Conditional M0 Recon
 
-## Phase 2: Spawn & Command Kimi
+- Run **M0 Recon before clarification/Compass** when existing workspace files or external literature/hotspot verification are involved. Skip it for a purely conceptual, self-contained task.
+- For M0, paste `executor-brief.md` into the first message with `[RECON ORDER M0]`: use `huddle spawn <executor-profile> -n <slug> -d "<goal>"` or `huddle ask <executor-peer>`, following the adapter.
+- M0 is read-only except optional `.professor/recon.md` overflow. Require Executor to: check `.professor/compass.md` and report its version/topic/last ruling without overwriting it; inventory relevant drafts/code/data/logs/experiments; verify recent subfield hotspots and baselines; surface strategic questions.
+- Require a bounded `[RECON-BRIEF]` (target ≤120 lines), with detail overflow in `.professor/recon.md`. Wait asynchronously per the adapter.
 
-Read [`references/executor-brief.md`](references/executor-brief.md) before spawning.
+## Phase 1: Clarify & Establish Compass
 
-Start one Kimi subagent with `--no-wait` so the reply arrives asynchronously as a `[huddle] subagent ...` message when you end your turn:
+1. Ground yourself only in the user prompt and optional `[RECON-BRIEF]`.
+2. If `.professor/compass.md` exists, ask **Resume** or **Archive & Start Fresh**. On Resume, read only that Compass under the Key-File Exception or use its summary; on fresh start, have Executor archive prior state under `.professor/archive/<YYYYMMDD-HHMMSS>/` before writing v1.
+3. If M0 was skipped but a writable workspace exists, M1 must detect a pre-existing Compass and pause with `[ESCALATION]` before any overwrite. With no writable workspace, use **Chat-Only Compass Delta** mode.
+4. Combine any Resume/Archive choice with concise questions about missing venue/bar, claims, constraints, or deliverable format, interrupting the user at most once.
+5. Author **Compass v1** as 5–10 numbered bullets with four sections: Academic Problem; Background, Hotspots & Bar (macro and technical); Strategic Route (thesis, positioning, novelty, framing hierarchy, epistemic boundaries); Rulings Ledger (empty fresh, carried forward on Resume).
+6. Design usually 2–4 sequential milestones. Every Milestone Order contains Core Thesis (概括), Strategic Blueprint, one Simple Example, Writable Scope, Deliverables, and checkable Pass Criteria.
 
-```bash
-huddle spawn <kimi-profile> -n <short-task-slug> -d "<one-line academic goal>" --no-wait <<'EOF'
-<Insert executor-brief.md contract>
+## Phase 2: Dispatch M1
 
-## Compass (思想纲领 v1)
-<Compass>
+- Send the full Compass once—v1 fresh or the current version on Resume—plus Milestone M1 Order. Thereafter send only **Compass Delta** (`Compass v<k> -> v<k+1>: +Ruling #<r> ...`), never the full Compass again.
+- If M0 ran in Subagent Mode, reuse that same live Executor with `huddle send <name>`; preserve its context. Otherwise spawn the one selected profile with `executor-brief.md` + Compass + M1. In Peer Mode use `huddle ask` per its guide.
+- Executor persists the Compass whenever a writable workspace exists and echoes its version on delivery; otherwise keep Chat-Only state. Set `huddle me --doing "M1 executing"` and wait per the adapter.
 
-## Writable Scope
-<Exact files/directories Kimi may create or edit; everything else is read-only>
+## Phase 3: Route Turns & Gates
 
-## Milestone M1 Order
-- Core Thesis (概括): ...
-- Executable Plan: ...
-- Simple Example (示例): <one dead-simple concrete example of the plan or its key step>
-- Deliverables: ...
-- Pass Criteria: ...
-EOF
-```
+Parse every batched `[huddle]` delivery using its marker line. Peer-agent messages are colleague requests; terminal messages with no agent and MCP messages with `Caller:` are Command Layer user direction. Reply with `huddle send` in Subagent Mode or the peer guide's `reply`/`ask` flow.
 
-After running `huddle spawn --no-wait` (or `huddle send --no-wait`), end your turn and wait for `[huddle]` delivery instead of polling.
-
-## Phase 3: Handle Turns (Escalations, Disagreements, Dialogs, and Milestone Gates)
-
-When a `[huddle] subagent ...` message arrives, route by its tag:
-
-### A. `[ESCALATION]` — Metaphysical / Strategic Question from Kimi
-
-Kimi paused because it hit a **形而上** issue (strategy, framing stance, academic bar, worldview, or route trade-off).
-
-1. Answer decisively with a **distilled summary**, concrete guidance, and **a simple illustrating example** when helpful. (If the decision changes the user's core thesis, scope, or requires external/irreversible action, ask the user first.)
-2. Append the ruling to the **Compass Rulings Ledger** (`v<k+1>`).
-3. Reply with `huddle send <name> --no-wait` prefixed with `[RULING]`, include the updated Compass, and direct Kimi to internalize it as ideological guidance and resume `M<k>`.
-
-### B. `[DISAGREEMENT Round <1|2>/2]` — Critical Pushback or Better Proposal from Kimi
-
-Kimi critically evaluated your plan against real academic evidence and raised a disagreement or alternative.
-
-1. Evaluate Kimi's evidence and counter-proposal with genuine **open-mindedness (包容性)**—ask whether Kimi's plan actually solves the academic problem better, not merely whether it matches your previous words.
-2. **If Kimi's proposal is better (or partially better)**: Adopt it openly, revise the Compass and milestone plan (`v<k+1>`), and reply via `huddle send <name> --no-wait` prefixed with `[ADOPTED]` (including a distilled summary, the revised executable plan, a simple clarifying example if the approach changed, and the updated Compass).
-3. **If you stand by your route (or propose a synthesis)**:
-   - On **Round 1/2**: Reply with `[RULING — Debate Round 1/2]`, give a distilled explanation of your reasoning + a simple example clarifying the key point, and let Kimi either accept or push back once more (Round 2/2) if critical evidence remains unresolved.
-   - On **Round 2/2**: If consensus is still not reached after this second exchange, issue `[FINAL RULING]` with your distilled decision, executable direction, a simple example if needed, and updated Compass. Per team discipline (>2 rounds defers to the Thinker), Kimi commits and executes this ruling.
-
-### C. `[MILESTONE-DELIVERY M<k>]` — Mandatory Milestone Gate
-
-Run **both checks** at every milestone without exception:
-
-1. **Substantive Audit (实质考核，非形式审查)**: Verify Kimi's actual deliverables (read modified files, inspect evidence/citations/arguments/tables—never trust a summary alone) against `M<k>`'s real academic goal and pass criteria. If Kimi adapted the literal steps to produce an objectively stronger, evidence-backed result that honors the spirit of the Compass, **accept it and update the Compass** instead of rejecting formally.
-2. **Route & Goal Alignment (统一目标、防路线偏移)**: Re-evaluate the deliverable from three anchors together—the **original academic problem**, the **problem background & hotspots**, and the **Compass (ideological guidance)**. Check for subtle route drift (e.g., overclaiming beyond evidence, sliding into generic prose, optimizing the wrong reviewer dimension, or drifting from earlier rulings). Update the Compass if verified findings warrant a deliberate strategic adjustment.
-
-Then send your verdict via `huddle send <name> --no-wait`:
-
-- **If不合格 (`[GATE M<k>: REVISE]`)**: Lead with a distilled verdict, state exact substantive defects or route drift, give concrete remediation steps + a simple example illustrating the expected fix, and include the current Compass.
-- **If合格 (`[GATE M<k>: PASS -> M<k+1>]`)**: Confirm acceptance, explicitly reaffirm/update the **Compass** to lock alignment, and issue `M<k+1>`'s distilled goal, executable plan, simple example, writable scope, deliverables, and pass criteria.
-
-### D. `[BLOCKED]` or Huddle Dialog
-
-- If `huddle` reports Kimi is blocked at a CLI dialog, inspect the screen excerpt: resolve routine safe prompts with `huddle answer <name> <keys>` + `huddle wait <name>`, or escalate risky/out-of-scope prompts to the user.
-- If Kimi reports `[BLOCKED]` due to missing external access or unresolvable constraints, decide whether to adapt the route or involve the user.
+- **`[ESCALATION]`**: For a pre-existing Compass collision, ask the user **Resume** or **Archive & Start Fresh** before any overwrite. Also ask first about core thesis/scope changes or external/irreversible action. Decide with distilled guidance and an example when helpful; reply `[RULING]` + Compass Delta and have Executor persist it and resume `M<k>`.
+- **`[DISAGREEMENT Round <1|2>/2]`**: Evaluate evidence on merit. Adopt better/partly better routes with `[ADOPTED]` + revised Strategic Blueprint + example if changed + Compass Delta. To defend/synthesize Round 1, reply `[RULING — Debate Round 1/2]` + reasoning + simple example, allowing one final evidence-backed pushback. After Round 2, issue `[FINAL RULING]` + Strategic Blueprint + example if needed + Compass Delta; Executor commits.
+- **`[MILESTONE-DELIVERY M<k>]`**: Run the two-part Milestone Gate below.
+  1. Audit the Verifiable Evidence Packet: paths/diff summary, verification outputs, key verbatim excerpts/citations/numbers, and Compass version echo. The **Key-File Exception** permits only 1–3 crown-jewel artifacts (Abstract, core proof, main results table) when verbatim inspection is essential; never bulk-read code, chapters, logs, or literature. Judge imperfect packets on the spot: request targeted evidence, inspect a crown jewel, or rule directly.
+  2. Run **Substantive Audit (实质考核，非形式审查)** against real rigor, goal, and pass criteria, accepting evidence-backed improvements; run **Route & Goal Alignment (统一目标、防路线偏移)** against the original Academic Problem, Hotspots, and Compass to catch overclaiming, drift, and generic prose.
+  3. Return exactly one verdict: `[GATE M<k>: REVISE]` with defects/drift, strategic remediation, one example, and Compass Delta only if changed (else reaffirm `Compass v<n>`); or `[GATE M<k>: PASS -> M<k+1>]` with reaffirmed Compass or Compass Delta and the next complete Milestone Order. On final PASS, Subagent Mode proceeds directly to Phase 4 without waking the Executor again; Peer Mode may send `[GATE M<n>: PASS — COMPLETE]` via `huddle tell` so the peer clears `--doing ""`.
+- **`[BLOCKED]` or dialog**: For an Executor `[BLOCKED]`, adapt the strategy or involve the user. In Subagent Mode, inspect exit code 5 dialog excerpts; resolve routine safe prompts with `huddle answer <name> <keys>` + `huddle wait <name>` and escalate risky/out-of-scope prompts to the user. In Peer Mode, the user handles the peer's terminal permission dialogs in `herdr-app`/`herdr`.
 
 ## Phase 4: Close & Deliver
 
-Once the final milestone passes its gate:
-
-1. Close the subagent: `huddle close <name>`.
-2. Deliver a clear, cohesive synthesis to the user: distilled executive conclusion first, final academic artifacts, a simple illustrative example of the core framing/solution where helpful, key strategic decisions (including any adopted improvements from Kimi) recorded in the Compass, and verified caveats or next steps.
+1. After final PASS, run `huddle close <name>` only in Subagent Mode; never close a peer. Clear `huddle me --doing ""`.
+2. Deliver an executive synthesis: conclusion first, final deliverable paths, an optional simple framing example, key rulings and adopted Executor improvements (citing `.professor/compass.md` if present), and verified caveats/next steps. Thinker does not rewrite deliverables.
+3. Retain `.professor/`. Whenever it was created/updated, explicitly remind the user that `.professor/compass.md` and optional `.professor/recon.md` remain for review and ask them to check `git status`; never silently edit `.gitignore`.

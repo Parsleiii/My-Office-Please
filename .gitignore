@@ -1,0 +1,6 @@
+# OS metadata
+.DS_Store
+
+# Local runtime state & temporary upgrade folders
+.professor/
+.huddle-*/
