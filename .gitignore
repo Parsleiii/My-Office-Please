@@ -1,6 +1,7 @@
-# Publish only the Skill runtime surface.
+# Publish only the Skill and its user documentation.
 /*
 !.gitignore
+!README.md
 !SKILL.md
 !references/
 references/*
