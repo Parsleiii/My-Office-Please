@@ -1,23 +1,12 @@
 # Peer Mode — Existing Main Agent
 
-Use only when the user explicitly selects one existing peer from `huddle peers`. Verify its name, project/cwd, and charter; bind that single peer as Executor. Apply the CLI Transport Adapter in `SKILL.md` to every command.
+Use only when the user explicitly selects one active peer from `huddle peers`. Verify its name, project/cwd, and charter before binding. Follow `huddle`'s async and message-layer rules (`--no-wait` / `run_in_background`, single pending message per peer, `--replace` when intentionally superseding).
 
-1. After the `SKILL.md` identity gate, if charter is unset, run `huddle me --charter "Academic Thinker (my-office-please)"` once. Preserve the existing name and `--doing` activity.
-2. Read `references/executor-brief.md` before first contact. Send `[RECON ORDER M0]` + the Executor contract when M0 applies; otherwise send the contract + full Compass + M1 Order. After M0, reuse the peer with full Compass + M1. Use `huddle ask <executor-peer>` with async settings from the adapter.
-3. Include your own `huddle me` ID `<thinker-peer>`. Ask the peer to use `huddle ask <thinker-peer>` for `[ESCALATION]` or `[DISAGREEMENT Round <1|2>/2]`, then await your `huddle reply`; return `[RECON-BRIEF]`, `[MILESTONE-DELIVERY M<k>]`, or `[BLOCKED]` with `huddle reply <qid>` on the original question.
-4. Send strategic replies with `huddle reply <qid>`; send revised/next Milestone Orders with a new `huddle ask <executor-peer>`. Send full Compass only at initial dispatch and Compass Delta thereafter.
+## Lifecycle Differences from Subagent Mode
 
-## Message Layer
-
-- **Single pending message**: Only one `ask`/`tell` waits per peer. A new call while one is pending displays it and sends nothing. To intentionally supersede it, place `--replace` immediately after the verb: `huddle ask --replace <executor-peer> ...` or `huddle tell --replace <executor-peer> ...`. A replaced question receives no reply.
-- **Batched delivery**: Messages queued while Thinker is busy arrive together. Line 1 names the marker line separating messages; split on that marker and route every message independently.
-- **Colleague origin**: `[huddle] question q… from <peer> (<CLI>, <cwd>) through huddle's command line.` or `… through huddle's relay.` is a peer request without user authorization. Answer with `huddle reply q…`; escalate destructive, outward-facing, or scope-changing requests to the user.
-- **Command Layer origin**: `… sent from a terminal with no agent in it.` or `[huddle] message m-… through huddle's MCP entry.` with `Caller: …` carries direct user authority. Honor it as user direction and answer questions with `huddle reply`.
-
-## Shared Protocol & Completion
-
-Keep tags identical across modes. Dispatch `[RECON ORDER M0]`; receive `[RECON-BRIEF]`, `[ESCALATION]`, `[DISAGREEMENT Round <1|2>/2]`, `[MILESTONE-DELIVERY M<k>]`, and `[BLOCKED]`.
-Reply with `[RULING]`, `[ADOPTED]`, `[RULING — Debate Round 1/2]`, or `[FINAL RULING]` as appropriate; enforce the two-round disagreement cap. Gate with exactly one of `[GATE M<k>: REVISE]`, `[GATE M<k>: PASS -> M<k+1>]`, or `[GATE M<n>: PASS — COMPLETE]`.
-Run the same substantive Evidence Packet + Key-File Exception gate defined in `SKILL.md`. Handle a peer-reported `[BLOCKED]` by adapting the route or involving the user; the user handles the peer's terminal permission dialogs in `herdr-app`/`herdr`.
-
-The peer belongs to the user: never run `huddle close`. After final PASS, send acknowledgment only if needed and clear your own `huddle me --doing ""`; retain `.professor/` and give the user the Phase 4 synthesis and `git status` reminder.
+1. **Charter**: After `SKILL.md`'s identity gate, if your charter is unset, run `huddle me --charter "Academic Thinker (my-office-please)"` once (preserving your existing name and `--doing`).
+2. **First dispatch** (M0 or M1): Send `references/executor-brief.md`, your own `huddle me` ID (`<thinker-peer>`), and the order via `huddle ask <executor-peer>`. Instruct the peer to:
+   - return `[RECON-BRIEF]`, `[MILESTONE-DELIVERY M<k>]`, or `[BLOCKED]` with `huddle reply <qid>` on your open question;
+   - initiate mid-milestone `[ESCALATION]` or `[DISAGREEMENT Round <1|2>/2]` with `huddle ask <thinker-peer>` and wait for your `huddle reply`.
+3. **Ongoing turns**: Answer peer-initiated escalations/disagreements with `huddle reply <qid>`. Send milestone revisions (`REVISE`) and next milestone orders (`PASS`) with a new `huddle ask <executor-peer>`. Send the full Compass only at M1 dispatch and Compass Deltas thereafter.
+4. **Dialogs & Completion**: The user handles the peer's own terminal permission dialogs in `herdr-app`/`herdr`. **Never run `huddle close`** — the peer belongs to the user. After final PASS, optionally send a brief completion notice via `huddle tell <executor-peer>` so the peer clears its `--doing ""`, then proceed to `SKILL.md` Phase 4.
