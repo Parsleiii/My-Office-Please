@@ -35,4 +35,4 @@ git clone https://github.com/Parsleiii/My-Office-Please.git ~/.agents/skills/my-
 /my-office-please 与 <executor-peer> 合作，检查当前 LaTeX 草稿的论证与实验缺口。
 ```
 
-未指定 Executor 时，Skill 会列出可选 profile 和 peer，由你明确选择。
+未指定 Executor 时，Skill 会优先列出可选在线 peer，再列出 profile，并暂停等待你明确选择。
